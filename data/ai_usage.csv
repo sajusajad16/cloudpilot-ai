@@ -1,0 +1,8 @@
+date,customer_id,feature_id,model,tokens_in,tokens_out,cost_usd
+2026-12-01,cust_01,doc_summary,gpt-4o-mini,12000,3000,0.45
+2026-12-02,cust_01,chat_support,gpt-4o-mini,8000,2000,0.30
+2026-12-01,cust_02,code_agent,claude-3.5-sonnet,180000,45000,18.50
+2026-12-02,cust_02,code_agent,claude-3.5-sonnet,210000,52000,21.00
+2026-12-15,cust_02,code_agent,claude-3.5-sonnet,450000,110000,45.50
+2026-12-01,cust_03,doc_summary,gpt-4o-mini,40000,10000,1.50
+2026-12-15,cust_03,analytics_ai,gpt-4o,50000,12000,4.25

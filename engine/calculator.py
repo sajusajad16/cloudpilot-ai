@@ -1,0 +1,109 @@
+import json
+from pathlib import Path
+import pandas as pd
+
+DATA_DIR = Path("data")
+OUTPUT_FILE = Path("output_report.json")
+
+
+def run_calculations(data_dir: Path = DATA_DIR) -> dict:
+    # Load the 4 CSVs
+    aws_df = pd.read_csv(data_dir / "aws_billing.csv")
+    ai_df = pd.read_csv(data_dir / "ai_usage.csv")
+    usage_df = pd.read_csv(data_dir / "app_usage.csv")
+    rev_df = pd.read_csv(data_dir / "customer_revenue.csv")
+
+    # 1. Direct AI cost per customer
+    ai_by_customer = (
+        ai_df.groupby("customer_id", as_index=False)["cost_usd"]
+        .sum()
+        .rename(columns={"cost_usd": "ai_cost_usd"})
+    )
+
+    # 2. Direct AI cost per feature & model
+    ai_by_feature = (
+        ai_df.groupby(["feature_id", "model"], as_index=False)["cost_usd"]
+        .sum()
+        .rename(columns={"cost_usd": "ai_cost_usd"})
+        .sort_values("ai_cost_usd", ascending=False)
+    )
+
+    # 3. Shared AWS overhead allocated proportionally by request count
+    total_aws_cost = float(aws_df["cost_usd"].sum())
+    req_by_customer = (
+        usage_df.groupby("customer_id", as_index=False)["requests"]
+        .sum()
+        .rename(columns={"requests": "total_requests"})
+    )
+    total_requests = float(req_by_customer["total_requests"].sum())
+
+    req_by_customer["aws_share_ratio"] = (
+        req_by_customer["total_requests"] / total_requests if total_requests > 0 else 0.0
+    )
+    req_by_customer["allocated_aws_cost_usd"] = (
+        req_by_customer["aws_share_ratio"] * total_aws_cost
+    ).round(2)
+
+    # 4. Combine revenue, AI cost, and allocated AWS cost
+    customers = (
+        rev_df.merge(ai_by_customer, on="customer_id", how="left")
+        .merge(req_by_customer[["customer_id", "total_requests", "allocated_aws_cost_usd"]], on="customer_id", how="left")
+        .fillna({"ai_cost_usd": 0.0, "total_requests": 0, "allocated_aws_cost_usd": 0.0})
+    )
+
+    customers["ai_cost_usd"] = customers["ai_cost_usd"].round(2)
+    customers["total_cost_usd"] = (
+        customers["ai_cost_usd"] + customers["allocated_aws_cost_usd"]
+    ).round(2)
+    customers["gross_profit_usd"] = (
+        customers["revenue_usd"] - customers["total_cost_usd"]
+    ).round(2)
+    customers["gross_margin_pct"] = (
+        (customers["gross_profit_usd"] / customers["revenue_usd"]) * 100
+    ).round(2)
+    customers["flag"] = customers["gross_margin_pct"].apply(
+        lambda m: "UNPROFITABLE" if m < 20.0 else "HEALTHY"
+    )
+
+    # 5. Simple daily anomaly detection (cost > 1.5x median daily total)
+    daily_aws = aws_df.groupby("date", as_index=False)["cost_usd"].sum().rename(columns={"cost_usd": "aws_usd"})
+    daily_ai = ai_df.groupby("date", as_index=False)["cost_usd"].sum().rename(columns={"cost_usd": "ai_usd"})
+    daily = daily_aws.merge(daily_ai, on="date", how="outer").fillna(0.0)
+    daily["total_daily_cost_usd"] = (daily["aws_usd"] + daily["ai_usd"]).round(2)
+    median_daily = float(daily["total_daily_cost_usd"].median())
+    anomalies = daily[daily["total_daily_cost_usd"] > (median_daily * 1.5)]
+
+    report = {
+        "summary": {
+            "total_revenue_usd": round(float(customers["revenue_usd"].sum()), 2),
+            "total_ai_cost_usd": round(float(customers["ai_cost_usd"].sum()), 2),
+            "total_aws_cost_usd": round(total_aws_cost, 2),
+            "total_cost_usd": round(float(customers["total_cost_usd"].sum()), 2),
+            "overall_gross_profit_usd": round(float(customers["gross_profit_usd"].sum()), 2),
+        },
+        "customers": customers.to_dict(orient="records"),
+        "features": ai_by_feature.to_dict(orient="records"),
+        "anomalies": anomalies.to_dict(orient="records"),
+    }
+    return report
+
+
+if __name__ == "__main__":
+    result = run_calculations()
+    OUTPUT_FILE.write_text(json.dumps(result, indent=2), encoding="utf-8")
+
+    print("\n=== CUSTOMER UNIT ECONOMICS ===")
+    print(f"{'Customer':<10} {'Plan':<10} {'Rev($)':>8} {'AI($)':>8} {'AWS($)':>8} {'Cost($)':>8} {'Profit($)':>10} {'Margin%':>9}  Status")
+    print("-" * 86)
+    for c in result["customers"]:
+        print(
+            f"{c['customer_id']:<10} {c['plan']:<10} {c['revenue_usd']:>8.2f} "
+            f"{c['ai_cost_usd']:>8.2f} {c['allocated_aws_cost_usd']:>8.2f} "
+            f"{c['total_cost_usd']:>8.2f} {c['gross_profit_usd']:>10.2f} "
+            f"{c['gross_margin_pct']:>8.2f}%  {c['flag']}"
+        )
+
+    print("\n=== COST ANOMALIES ===")
+    for a in result["anomalies"]:
+        print(f"  {a['date']}: total= (AWS=, AI=)")
+    print(f"\nSaved full report to {OUTPUT_FILE}")

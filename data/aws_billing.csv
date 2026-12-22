@@ -1,0 +1,7 @@
+date,service,resource_tag,cost_usd
+2026-12-01,EC2,shared_app,12.00
+2026-12-01,RDS,shared_db,8.00
+2026-12-02,EC2,shared_app,12.00
+2026-12-02,RDS,shared_db,8.00
+2026-12-15,EC2,shared_app,45.00
+2026-12-15,RDS,shared_db,15.00

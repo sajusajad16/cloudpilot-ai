@@ -1,0 +1,80 @@
+{
+  "summary": {
+    "total_revenue_usd": 177.0,
+    "total_ai_cost_usd": 91.5,
+    "total_aws_cost_usd": 100.0,
+    "total_cost_usd": 191.5,
+    "overall_gross_profit_usd": -14.5
+  },
+  "customers": [
+    {
+      "month": "2026-12",
+      "customer_id": "cust_01",
+      "plan": "Pro",
+      "revenue_usd": 99.0,
+      "ai_cost_usd": 0.75,
+      "total_requests": 100,
+      "allocated_aws_cost_usd": 10.0,
+      "total_cost_usd": 10.75,
+      "gross_profit_usd": 88.25,
+      "gross_margin_pct": 89.14,
+      "flag": "HEALTHY"
+    },
+    {
+      "month": "2026-12",
+      "customer_id": "cust_02",
+      "plan": "Starter",
+      "revenue_usd": 29.0,
+      "ai_cost_usd": 85.0,
+      "total_requests": 700,
+      "allocated_aws_cost_usd": 70.0,
+      "total_cost_usd": 155.0,
+      "gross_profit_usd": -126.0,
+      "gross_margin_pct": -434.48,
+      "flag": "UNPROFITABLE"
+    },
+    {
+      "month": "2026-12",
+      "customer_id": "cust_03",
+      "plan": "Growth",
+      "revenue_usd": 49.0,
+      "ai_cost_usd": 5.75,
+      "total_requests": 200,
+      "allocated_aws_cost_usd": 20.0,
+      "total_cost_usd": 25.75,
+      "gross_profit_usd": 23.25,
+      "gross_margin_pct": 47.45,
+      "flag": "HEALTHY"
+    }
+  ],
+  "features": [
+    {
+      "feature_id": "code_agent",
+      "model": "claude-3.5-sonnet",
+      "ai_cost_usd": 85.0
+    },
+    {
+      "feature_id": "analytics_ai",
+      "model": "gpt-4o",
+      "ai_cost_usd": 4.25
+    },
+    {
+      "feature_id": "doc_summary",
+      "model": "gpt-4o-mini",
+      "ai_cost_usd": 1.95
+    },
+    {
+      "feature_id": "chat_support",
+      "model": "gpt-4o-mini",
+      "ai_cost_usd": 0.3
+    }
+  ],
+  "anomalies": [
+    {
+      "date": "2026-12-15",
+      "aws_usd": 60.0,
+      "ai_usd": 49.75,
+      "total_daily_cost_usd": 109.75
+    }
+  ]
+}

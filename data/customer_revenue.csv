@@ -1,0 +1,4 @@
+month,customer_id,plan,revenue_usd
+2026-12,cust_01,Pro,99.00
+2026-12,cust_02,Starter,29.00
+2026-12,cust_03,Growth,49.00

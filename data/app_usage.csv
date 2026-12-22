@@ -1,0 +1,8 @@
+date,customer_id,feature_id,requests
+2026-12-01,cust_01,doc_summary,40
+2026-12-02,cust_01,chat_support,60
+2026-12-01,cust_02,code_agent,150
+2026-12-02,cust_02,code_agent,150
+2026-12-15,cust_02,code_agent,400
+2026-12-01,cust_03,doc_summary,100
+2026-12-15,cust_03,analytics_ai,100
