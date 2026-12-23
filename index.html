@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudPilot AI — Unit Economics Dashboard</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 28px; color: #38bdf8; }
+    .sub { color: #94a3b8; margin-bottom: 24px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 18px; margin-bottom: 20px; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .kpi { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 14px; }
+    .kpi-label { font-size: 12px; color: #94a3b8; text-transform: uppercase; }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 6px; }
+    button { background: #0ea5e9; color: #0f172a; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    button:hover { background: #38bdf8; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #334155; font-size: 14px; }
+    th { color: #94a3b8; }
+    .healthy { color: #4ade80; font-weight: 700; }
+    .unprofitable { color: #f87171; font-weight: 700; }
+    .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    label { font-size: 12px; color: #cbd5e1; display: block; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>CloudPilot AI</h1>
+    <div class="sub">AI FinOps &amp; SaaS Unit Economics Intelligence</div>
+
+    <div class="card">
+      <div class="inputs">
+        <div><label>AWS Billing CSV</label><input type="file" id="aws_billing" accept=".csv" /></div>
+        <div><label>AI Usage CSV</label><input type="file" id="ai_usage" accept=".csv" /></div>
+        <div><label>App Usage CSV</label><input type="file" id="app_usage" accept=".csv" /></div>
+        <div><label>Customer Revenue CSV</label><input type="file" id="customer_revenue" accept=".csv" /></div>
+      </div>
+      <button onclick="loadSample()">Load Sample Data</button>
+      <button onclick="uploadCSVs()" style="margin-left:8px; background:#334155; color:#f8fafc;">Analyze Uploaded CSVs</button>
+      <span id="status" style="margin-left:12px; font-size:13px; color:#94a3b8;"></span>
+    </div>
+
+    <div id="results" style="display:none;">
+      <div class="row" id="kpis"></div>
+      <div class="card">
+        <h3 style="margin-top:0;">Customer Unit Economics</h3>
+        <table id="customers-table"></table>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Cost Anomalies</h3>
+        <div id="anomalies"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = "http://127.0.0.1:8000";
+
+    async function loadSample() {
+      setStatus("Loading sample report...");
+      const res = await fetch(`${API}/report/sample`);
+      const data = await res.json();
+      renderReport(data);
+      setStatus("Sample data loaded.");
+    }
+
+    async function uploadCSVs() {
+      const ids = ["aws_billing", "ai_usage", "app_usage", "customer_revenue"];
+      const form = new FormData();
+      for (const id of ids) {
+        const file = document.getElementById(id).files[0];
+        if (!file) return setStatus(`Please select ${id}.csv`);
+        form.append(id, file);
+      }
+      setStatus("Calculating...");
+      const res = await fetch(`${API}/report/upload`, { method: "POST", body: form });
+      const data = await res.json();
+      if (!res.ok) return setStatus(`Error: ${data.detail}`);
+      renderReport(data);
+      setStatus("Analysis complete.");
+    }
+
+    function setStatus(msg) { document.getElementById("status").textContent = msg; }
+
+    function renderReport(data) {
+      document.getElementById("results").style.display = "block";
+      const s = data.summary;
+      document.getElementById("kpis").innerHTML = `
+        <div class="kpi"><div class="kpi-label">Revenue</div><div class="kpi-val">$${s.total_revenue_usd.toFixed(2)}</div></div>
+        <div class="kpi"><div class="kpi-label">AI Cost</div><div class="kpi-val">$${s.total_ai_cost_usd.toFixed(2)}</div></div>
+        <div class="kpi"><div class="kpi-label">AWS Cost</div><div class="kpi-val">$${s.total_aws_cost_usd.toFixed(2)}</div></div>
+        <div class="kpi"><div class="kpi-label">Gross Profit</div><div class="kpi-val">$${s.overall_gross_profit_usd.toFixed(2)}</div></div>
+      `;
+
+      const rows = data.customers.map(c => `
+        <tr>
+          <td>${c.customer_id}</td>
+          <td>${c.plan}</td>
+          <td>$${c.revenue_usd.toFixed(2)}</td>
+          <td>$${c.ai_cost_usd.toFixed(2)}</td>
+          <td>$${c.allocated_aws_cost_usd.toFixed(2)}</td>
+          <td>$${c.gross_profit_usd.toFixed(2)}</td>
+          <td>${c.gross_margin_pct.toFixed(2)}%</td>
+          <td class="${c.flag === 'HEALTHY' ? 'healthy' : 'unprofitable'}">${c.flag}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("customers-table").innerHTML = `
+        <thead><tr><th>Customer</th><th>Plan</th><th>Revenue</th><th>AI Cost</th><th>AWS Cost</th><th>Profit</th><th>Margin</th><th>Status</th></tr></thead>
+        <tbody>${rows}</tbody>
+      `;
+
+      document.getElementById("anomalies").innerHTML = data.anomalies.length
+        ? data.anomalies.map(a => `<div>• <strong>${a.date}</strong>: $${a.total_daily_cost_usd.toFixed(2)} (AWS $${a.aws_usd.toFixed(2)}, AI $${a.ai_usd.toFixed(2)})</div>`).join("")
+        : "No anomalies detected.";
+    }
+  </script>
+</body>
+</html>
