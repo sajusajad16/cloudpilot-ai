@@ -76,5 +76,25 @@
       "ai_usd": 49.75,
       "total_daily_cost_usd": 109.75
     }
+  ],
+  "recommendations": [
+    {
+      "severity": "HIGH",
+      "category": "Pricing / Margin",
+      "title": "Unprofitable customer: cust_02 (Starter plan)",
+      "detail": "Revenue is $29.00 vs total cost $155.00 (AI $85.00, AWS $70.00). Net loss: $126.00 (-434.48% margin). Consider usage-based caps or upgrading this customer off the Starter plan."
+    },
+    {
+      "severity": "HIGH",
+      "category": "Model Cost",
+      "title": "High AI spend concentration in code_agent (claude-3.5-sonnet)",
+      "detail": "This feature accounts for $85.00 (92.9% of total AI spend). Evaluate routing simpler requests to a lower-cost model or adding prompt caching."
+    },
+    {
+      "severity": "MEDIUM",
+      "category": "Anomaly",
+      "title": "Cost spike detected on 2026-12-15",
+      "detail": "Daily spend reached $109.75 (AWS $60.00, AI $49.75), exceeding 1.5x the median daily baseline. Inspect logs for runaway retries or traffic bursts."
+    }
   ]
 }

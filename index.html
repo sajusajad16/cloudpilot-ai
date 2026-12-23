@@ -44,10 +44,17 @@
 
     <div id="results" style="display:none;">
       <div class="row" id="kpis"></div>
+
       <div class="card">
         <h3 style="margin-top:0;">Customer Unit Economics</h3>
         <table id="customers-table"></table>
       </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Feature &amp; Model Cost Attribution</h3>
+        <table id="features-table"></table>
+      </div>
+
       <div class="card">
         <h3 style="margin-top:0;">Cost Anomalies</h3>
         <div id="anomalies"></div>
@@ -110,6 +117,19 @@
       document.getElementById("customers-table").innerHTML = `
         <thead><tr><th>Customer</th><th>Plan</th><th>Revenue</th><th>AI Cost</th><th>AWS Cost</th><th>Profit</th><th>Margin</th><th>Status</th></tr></thead>
         <tbody>${rows}</tbody>
+      `;
+
+      const featureRows = (data.features || []).map(f => `
+        <tr>
+          <td>${f.feature_id}</td>
+          <td>${f.model}</td>
+          <td>$${f.ai_cost_usd.toFixed(2)}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("features-table").innerHTML = `
+        <thead><tr><th>Feature</th><th>Model</th><th>AI Cost</th></tr></thead>
+        <tbody>${featureRows}</tbody>
       `;
 
       document.getElementById("anomalies").innerHTML = data.anomalies.length
